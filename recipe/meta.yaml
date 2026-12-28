@@ -1,4 +1,4 @@
-{% set version = "1.36.0" %}
+{% set version = "1.37.0" %}
 {% set build = 0 %}
 
 # recipe-lint fails if mpi is undefined
@@ -17,7 +17,7 @@ package:
 
 source:
   url: https://github.com/NanoComp/meep/releases/download/v{{ version }}/meep-{{ version }}.tar.gz
-  sha256: 03543a1c042fcb961d93441e1fc7be890348102cf27b8eccf3485ed55614204b
+  sha256: 2d8da43c30b332999b2dc2b5ab7871d1006847fecf1a779171f4817522d94468
 
 build:
   number: {{ build }}
