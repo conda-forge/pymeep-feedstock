@@ -1,0 +1,17 @@
+Conda replaces the build prefix in libmeep with the install prefix and
+pads the string with NULs. The compiler can still use the original length
+of MEEP_BACKEND_LIBDIR, leaving the filename after the first NUL.
+
+--- a/src/backend.cpp
++++ b/src/backend.cpp
+@@ -73,7 +73,9 @@ static bool load_backend_library(const string &name, string &error) {
+   if (!library) return false;
+ #ifdef HAVE_DLFCN_H
+   const char *path = getenv("MEEP_BACKEND_PATH");
+-  const string dirs = string(path ? path : "") + ":" + MEEP_BACKEND_LIBDIR;
++  string dirs = string(path ? path : "") + ":" + MEEP_BACKEND_LIBDIR;
++  const size_t padding = dirs.find('\0');
++  if (padding != string::npos) dirs.resize(padding);
+   for (size_t start = 0, end; start <= dirs.size(); start = end + 1) {
+     end = dirs.find(':', start);
+     if (end == string::npos) end = dirs.size();

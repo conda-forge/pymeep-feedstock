@@ -18,6 +18,8 @@ package:
 source:
   url: https://github.com/NanoComp/meep/releases/download/v{{ version }}/meep-{{ version }}.tar.gz
   sha256: 2d8da43c30b332999b2dc2b5ab7871d1006847fecf1a779171f4817522d94468
+  patches:  # [linux and (x86_64 or aarch64)]
+    - relocate-backend-dir.patch  # [linux and (x86_64 or aarch64)]
 
 build:
   number: {{ build }}
@@ -96,9 +98,11 @@ requirements:
     - matplotlib-base
     - scipy
 test:
+  files:  # [linux and (x86_64 or aarch64)]
+    - check_backend.py  # [linux and (x86_64 or aarch64)]
   commands:  # [linux and (x86_64 or aarch64)]
-    - test -f "$PREFIX/lib/meep/meep-cuda.so"  # [linux and (x86_64 or aarch64)]
-    - test -f "$PREFIX/lib/meep/meep-hip.so"   # [linux64]
+    - python check_backend.py cuda  # [linux and (x86_64 or aarch64)]
+    - python check_backend.py hip   # [linux64]
     # Upstream skips GPU comparisons when no device is available.
     - python python/tests/test_cuda_backend.py  # [linux and (x86_64 or aarch64)]
   requires:
