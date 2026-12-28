@@ -1,5 +1,5 @@
 {% set version = "1.37.0" %}
-{% set build = 0 %}
+{% set build = 1 %}
 
 # recipe-lint fails if mpi is undefined
 {% set mpi = mpi or "nompi" %}
@@ -21,7 +21,15 @@ source:
 
 build:
   number: {{ build }}
-  skip: true  # [win]
+  # Match the wheels: one build for CPU and GPU users, using CUDA 12.9.
+  skip: true  # [win or (linux and (x86_64 or aarch64) and cuda_compiler_version != "12.9")]
+  # Meep links cudart statically. Only the optional HIP plugin needs ROCm.
+  ignore_run_exports:         # [linux and (x86_64 or aarch64)]
+    - cuda-version            # [linux and (x86_64 or aarch64)]
+    - cuda-cudart             # [linux and (x86_64 or aarch64)]
+    - hip-runtime-amd         # [linux64]
+  missing_dso_allowlist:      # [linux64]
+    - lib/libamdhip64.so.*    # [linux64]
   # Add build string so packages can depend on mpi or nompi variants of dependencies:
   #     `pymeep * mpi_mpich_*` for mpich
   #     `pymeep * mpi_*` for any mpi
@@ -34,12 +42,18 @@ requirements:
     - {{ compiler('cxx') }}
     - {{ compiler('fortran') }}
     - {{ stdlib('c') }}
+    - {{ compiler('cuda') }}                # [linux and (x86_64 or aarch64)]
+    - hipcc 7.2.*                           # [linux64]
     - make                                   # [unix]
     - pkg-config
     - python                                 # [build_platform != target_platform]
     - cross-python_{{ target_platform }}     # [build_platform != target_platform]
     - numpy                                  # [build_platform != target_platform]
   host:
+    - cuda-version {{ cuda_compiler_version }}.*  # [linux and (x86_64 or aarch64)]
+    - cuda-cudart-dev                           # [linux and (x86_64 or aarch64)]
+    - cuda-cudart-static                        # [linux and (x86_64 or aarch64)]
+    - hip-devel 7.2.*                           # [linux64]
     - libzlib
     - libblas
     - libcblas
@@ -82,6 +96,11 @@ requirements:
     - matplotlib-base
     - scipy
 test:
+  commands:  # [linux and (x86_64 or aarch64)]
+    - test -f "$PREFIX/lib/meep/meep-cuda.so"  # [linux and (x86_64 or aarch64)]
+    - test -f "$PREFIX/lib/meep/meep-hip.so"   # [linux64]
+    # Upstream skips GPU comparisons when no device is available.
+    - python python/tests/test_cuda_backend.py  # [linux and (x86_64 or aarch64)]
   requires:
     - parallel
     - parameterized
@@ -95,6 +114,7 @@ test:
     - python/tests/test_antenna_radiation.py
     - python/tests/test_bend_flux.py
     - python/tests/test_binary_grating.py
+    - python/tests/test_cuda_backend.py  # [linux and (x86_64 or aarch64)]
     - python/tests/test_simulation.py
     - python/tests/utils.py
 
